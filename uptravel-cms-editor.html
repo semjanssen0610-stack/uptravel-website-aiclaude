@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UpTravel CMS Editor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f4f0;color:#1a1a1a}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:600px}
+.sidebar{background:#fff;border-right:0.5px solid rgba(0,0,0,.1);padding:16px 0}
+.sidebar-title{font-size:11px;font-weight:500;color:#888;letter-spacing:.08em;text-transform:uppercase;padding:0 16px 10px}
+.page-btn{display:block;width:100%;text-align:left;padding:9px 16px;font-size:13px;border:none;background:none;cursor:pointer;color:#666;border-left:2px solid transparent}
+.page-btn:hover{background:#f5f4f0;color:#1a1a1a}
+.page-btn.active{color:#1a1a1a;font-weight:500;border-left-color:#c8a97e;background:#f5f4f0}
+.main{padding:24px;overflow-y:auto}
+.section-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:12px}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,.1);border-radius:12px;padding:16px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:500;margin-bottom:14px;color:#1a1a1a}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:#888;margin-bottom:4px}
+.field input,.field textarea{width:100%;font-size:13px;padding:7px 10px;border:0.5px solid rgba(0,0,0,.15);border-radius:8px;background:#f5f4f0;color:#1a1a1a}
+.field textarea{resize:vertical;min-height:70px}
+.field input:focus,.field textarea:focus{outline:none;border-color:#c8a97e}
+.img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.img-slot{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:0.5px solid rgba(0,0,0,.1);cursor:pointer;background:#f5f4f0}
+.img-slot img{width:100%;height:100%;object-fit:cover;display:block}
+.img-slot:hover .img-overlay{opacity:1}
+.img-overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:.2s;gap:6px}
+.img-overlay span{color:white;font-size:11px}
+.img-overlay svg{width:20px;height:20px}
+.img-label{font-size:10px;color:#888;margin-top:4px;text-align:center}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:20px;width:460px;max-height:80vh;overflow-y:auto;border:0.5px solid rgba(0,0,0,.15)}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:14px}
+.url-input{width:100%;font-size:13px;padding:8px 10px;border:0.5px solid rgba(0,0,0,.15);border-radius:8px;background:#f5f4f0;color:#1a1a1a;margin-bottom:10px}
+.url-input:focus{outline:none;border-color:#c8a97e}
+.suggestions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sug-item{cursor:pointer;border-radius:8px;overflow:hidden;border:0.5px solid rgba(0,0,0,.1);position:relative}
+.sug-item:hover{border-color:#c8a97e}
+.sug-item.sel{border:2px solid #c8a97e}
+.sug-item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.sug-item span{display:block;font-size:10px;padding:3px 5px;color:#888}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+button.primary{background:#c8a97e;color:white;border:none;padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500}
+button.primary:hover{background:#b8976c}
+button.secondary{background:none;border:0.5px solid rgba(0,0,0,.2);color:#666;padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer}
+button.secondary:hover{background:#f5f4f0}
+.save-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.save-bar h2{font-size:16px;font-weight:500}
+.badge{font-size:11px;padding:3px 8px;border-radius:20px;background:#fff3cd;color:#856404;display:none}
+.badge.show{display:inline-block}
+.toast{position:fixed;bottom:20px;right:20px;background:#2d2d2d;color:white;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:200}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="sidebar-title">Pagina's</div>
+  <button class="page-btn active" onclick="switchPage('index',this)">Homepage</button>
+  <button class="page-btn" onclick="switchPage('marbella',this)">Marbella</button>
+  <button class="page-btn" onclick="switchPage('ibiza',this)">Ibiza</button>
+  <button class="page-btn" onclick="switchPage('curacao',this)">Curaçao</button>
+</div>
+<div class="main" id="main"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+<div class="modal">
+  <h3>Afbeelding wijzigen</h3>
+  <label style="font-size:12px;color:#888;display:block;margin-bottom:5px">Plak een URL of kies een suggestie</label>
+  <input class="url-input" id="urlInput" placeholder="https://images.unsplash.com/...">
+  <div id="preview" style="margin-bottom:10px;display:none">
+    <img id="previewImg" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px">
+  </div>
+  <div class="section-label" style="margin-bottom:8px">Suggesties</div>
+  <div class="suggestions" id="suggestions"></div>
+  <div class="btn-row">
+    <button class="secondary" onclick="closeModal()">Annuleren</button>
+    <button class="primary" onclick="applyImage()">Toepassen</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const pages = {
+  index: {
+    title: 'Homepage',
+    hero: { label: 'Hero achtergrond', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=2400&q=80' },
+    sections: [
+      { id: 'intro_heading', type: 'text', label: 'Intro koptekst', value: 'Een vakantie die je bijblijft' },
+      { id: 'intro_body', type: 'textarea', label: 'Intro tekst', value: 'Bij UpTravel draait een vakantie om meer dan alleen een boeking — het is een ervaring waar je maanden naar uitkijkt.' },
+      { id: 'intro_img', type: 'image', label: 'Intro afbeelding', url: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=1200&q=85', suggestions: 'travel_group' },
+    ],
+    cards: [
+      { id: 'best_marbella', label: 'Marbella kaart', url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900&q=80' },
+      { id: 'best_ibiza', label: 'Ibiza kaart', url: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80' },
+      { id: 'best_curacao', label: 'Curaçao kaart', url: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=900&q=80' },
+    ]
+  },
+  marbella: {
+    title: 'Marbella',
+    hero: { label: 'Hero achtergrond', url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=2400&q=80' },
+    sections: [
+      { id: 'mb_heading', type: 'text', label: 'Intro koptekst', value: 'Luxe aan de Costa del Sol' },
+      { id: 'mb_body', type: 'textarea', label: 'Intro tekst', value: 'Marbella heeft meer dan 300 zonnige dagen per jaar en een mediterraan klimaat.' },
+      { id: 'mb_intro_img', type: 'image', label: 'Intro afbeelding', url: 'https://images.unsplash.com/photo-1600011689032-8b628b8a8747?w=1200&q=85', suggestions: 'marbella' },
+    ],
+    cards: [
+      { id: 'mb_ocean', label: 'Ocean Club', url: 'https://images.unsplash.com/photo-1560624052-449f5ddf0c31?w=1200&q=80' },
+      { id: 'mb_nikki', label: 'Nikki Beach', url: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80' },
+      { id: 'mb_plage', label: 'La Plage Casanis', url: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1200&q=80' },
+      { id: 'mb_nao', label: 'NAO Pool Club', url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=80' },
+      { id: 'mb_nobu', label: 'Nobu Marbella', url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80' },
+      { id: 'mb_cta', label: 'CTA achtergrond', url: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=2400&q=80' },
+    ]
+  },
+  ibiza: {
+    title: 'Ibiza',
+    hero: { label: 'Hero achtergrond', url: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=2400&q=80' },
+    sections: [
+      { id: 'ib_heading', type: 'text', label: 'Intro koptekst', value: 'Het Witte Eiland op zijn best' },
+      { id: 'ib_body', type: 'textarea', label: 'Intro tekst', value: 'Ibiza combineert ruige natuur, kristalheldere baaien en een nachtleven dat nergens ter wereld zijn weerga kent.' },
+      { id: 'ib_intro_img', type: 'image', label: 'Intro afbeelding', url: 'https://images.unsplash.com/photo-1601918774946-25832a4be0d6?w=1200&q=85', suggestions: 'ibiza' },
+    ],
+    cards: [
+      { id: 'ib_bluemarlin', label: 'Blue Marlin', url: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80' },
+      { id: 'ib_nikki', label: 'Nikki Beach Ibiza', url: 'https://images.unsplash.com/photo-1560624052-449f5ddf0c31?w=1200&q=80' },
+      { id: 'ib_cotton', label: 'Cotton Beach Club', url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=80' },
+      { id: 'ib_ushuaia', label: 'Ushuaïa Ibiza', url: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&q=80' },
+      { id: 'ib_pacha', label: 'Pacha Ibiza', url: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80' },
+      { id: 'ib_hi', label: 'Hï Ibiza', url: 'https://images.unsplash.com/photo-1571266028243-e4733b0f0bb0?w=800&q=80' },
+    ]
+  },
+  curacao: {
+    title: 'Curaçao',
+    hero: { label: 'Hero achtergrond', url: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=2400&q=80' },
+    sections: [
+      { id: 'cu_heading', type: 'text', label: 'Intro koptekst', value: 'Caribisch paradijs' },
+      { id: 'cu_body', type: 'textarea', label: 'Intro tekst', value: 'Curaçao ligt buiten het orkaangebied en heeft het hele jaar door een warm en zonnig klimaat.' },
+      { id: 'cu_intro_img', type: 'image', label: 'Intro afbeelding', url: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=1200&q=85', suggestions: 'curacao' },
+    ],
+    cards: [
+      { id: 'cu_madero', label: 'Madero Ocean Club', url: 'https://images.unsplash.com/photo-1560624052-449f5ddf0c31?w=1200&q=80' },
+      { id: 'cu_zest', label: 'Zest Beach Club', url: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80' },
+      { id: 'cu_zanzibar', label: 'Zanzibar Beach', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80' },
+      { id: 'cu_groteknip', label: 'Grote Knip', url: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=800&q=80' },
+      { id: 'cu_janthiel', label: 'Jan Thiel Beach', url: 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&q=80' },
+      { id: 'cu_willemstad', label: 'Willemstad', url: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=800&q=80' },
+    ]
+  }
+};
+
+const suggestionsMap = {
+  marbella: [
+    { url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70', label: 'Marbella strand' },
+    { url: 'https://images.unsplash.com/photo-1600011689032-8b628b8a8747?w=400&q=70', label: 'Marbella luxe' },
+    { url: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=400&q=70', label: 'Puerto Banús' },
+    { url: 'https://images.unsplash.com/photo-1512100356356-de1b84283e18?w=400&q=70', label: 'Costa del Sol' },
+    { url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=70', label: 'Strand' },
+    { url: 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=400&q=70', label: 'Old Town' },
+  ],
+  ibiza: [
+    { url: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=70', label: 'Ibiza strand' },
+    { url: 'https://images.unsplash.com/photo-1601918774946-25832a4be0d6?w=400&q=70', label: 'Ibiza sfeer' },
+    { url: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=70', label: 'Nachtleven' },
+    { url: 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&q=70', label: 'Dalt Vila' },
+    { url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=70', label: 'Baai' },
+    { url: 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?w=400&q=70', label: 'Zonsondergang' },
+  ],
+  curacao: [
+    { url: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=400&q=70', label: 'Grote Knip' },
+    { url: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=400&q=70', label: 'Willemstad' },
+    { url: 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&q=70', label: 'Jan Thiel' },
+    { url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=70', label: 'Strand' },
+    { url: 'https://images.unsplash.com/photo-1560624052-449f5ddf0c31?w=400&q=70', label: 'Beachclub' },
+    { url: 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?w=400&q=70', label: 'Zonsondergang' },
+  ],
+  travel_group: [
+    { url: 'https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=400&q=70', label: 'Groepsreis' },
+    { url: 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=400&q=70', label: 'Reizen' },
+    { url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=70', label: 'Strand' },
+    { url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70', label: 'Luxe' },
+    { url: 'https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=400&q=70', label: 'Caribisch' },
+    { url: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=70', label: 'Eiland' },
+  ]
+};
+
+let currentPage = 'index';
+let currentField = null;
+let state = JSON.parse(JSON.stringify(pages));
+let dirty = false;
+
+function switchPage(p, btn) {
+  currentPage = p;
+  document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPage();
+}
+
+function renderPage() {
+  const p = state[currentPage];
+  const main = document.getElementById('main');
+  let html = `<div class="save-bar"><h2>${p.title}</h2><div style="display:flex;gap:8px;align-items:center"><span class="badge${dirty?' show':''}" id="badge">Niet opgeslagen</span><button class="primary" onclick="saveChanges()">Opslaan</button></div></div>`;
+
+  html += `<div class="card"><div class="card-title">Hero afbeelding</div><div class="img-grid"><div class="img-slot" onclick="openModal('hero','hero',null)"><img src="${p.hero.url}" onerror="this.style.display='none'"><div class="img-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Wijzigen</span></div></div></div><div class="img-label">${p.hero.label}</div></div>`;
+
+  html += `<div class="card"><div class="card-title">Tekst</div>`;
+  p.sections.filter(s => s.type !== 'image').forEach(s => {
+    html += `<div class="field"><label>${s.label}</label>`;
+    if (s.type === 'textarea') html += `<textarea id="f_${s.id}" onchange="markDirty()">${s.value}</textarea>`;
+    else html += `<input type="text" id="f_${s.id}" value="${s.value}" onchange="markDirty()">`;
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  const imgSecs = p.sections.filter(s => s.type === 'image');
+  if (imgSecs.length) {
+    html += `<div class="card"><div class="card-title">Sectie afbeeldingen</div><div class="img-grid">`;
+    imgSecs.forEach(s => {
+      html += `<div><div class="img-slot" onclick="openModal('section','${s.id}','${s.suggestions||'travel_group'}')"><img src="${s.url}" onerror="this.style.display='none'"><div class="img-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Wijzigen</span></div></div><div class="img-label">${s.label}</div></div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  html += `<div class="card"><div class="card-title">Kaarten & secties</div><div class="img-grid">`;
+  p.cards.forEach(c => {
+    html += `<div><div class="img-slot" onclick="openModal('card','${c.id}',null)"><img src="${c.url}" onerror="this.style.display='none'"><div class="img-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Wijzigen</span></div></div><div class="img-label">${c.label}</div></div>`;
+  });
+  html += `</div></div>`;
+  main.innerHTML = html;
+}
+
+function openModal(type, id, sugKey) {
+  currentField = { type, id, sugKey };
+  let currentUrl = '';
+  const p = state[currentPage];
+  if (type === 'hero') currentUrl = p.hero.url;
+  else if (type === 'card') currentUrl = p.cards.find(c => c.id === id)?.url || '';
+  else if (type === 'section') currentUrl = p.sections.find(s => s.id === id)?.url || '';
+
+  document.getElementById('urlInput').value = currentUrl;
+  const prev = document.getElementById('preview');
+  const prevImg = document.getElementById('previewImg');
+  if (currentUrl) { prevImg.src = currentUrl; prev.style.display = 'block'; } else { prev.style.display = 'none'; }
+
+  const key = sugKey || (currentPage === 'index' ? 'travel_group' : currentPage);
+  const sugs = suggestionsMap[key] || suggestionsMap.travel_group;
+  document.getElementById('suggestions').innerHTML = sugs.map((s, i) =>
+    `<div class="sug-item" id="sug_${i}" onclick="selectSug(${i},'${s.url}')"><img src="${s.url}"><span>${s.label}</span></div>`
+  ).join('');
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function selectSug(i, url) {
+  document.querySelectorAll('.sug-item').forEach(el => el.classList.remove('sel'));
+  document.getElementById('sug_' + i).classList.add('sel');
+  document.getElementById('urlInput').value = url;
+  document.getElementById('previewImg').src = url;
+  document.getElementById('preview').style.display = 'block';
+}
+
+document.getElementById('urlInput').addEventListener('input', function() {
+  if (this.value.startsWith('http')) {
+    document.getElementById('previewImg').src = this.value;
+    document.getElementById('preview').style.display = 'block';
+  }
+});
+
+function applyImage() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { closeModal(); return; }
+  const p = state[currentPage];
+  const f = currentField;
+  if (f.type === 'hero') p.hero.url = url;
+  else if (f.type === 'card') { const c = p.cards.find(c => c.id === f.id); if (c) c.url = url; }
+  else if (f.type === 'section') { const s = p.sections.find(s => s.id === f.id); if (s) s.url = url; }
+  markDirty();
+  closeModal();
+  renderPage();
+  showToast('Afbeelding bijgewerkt');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+}
+
+function markDirty() {
+  dirty = true;
+  const badge = document.getElementById('badge');
+  if (badge) badge.classList.add('show');
+}
+
+function saveChanges() {
+  state[currentPage].sections.filter(s => s.type !== 'image').forEach(s => {
+    const el = document.getElementById('f_' + s.id);
+    if (el) s.value = el.value;
+  });
+  dirty = false;
+  const badge = document.getElementById('badge');
+  if (badge) badge.classList.remove('show');
+  showToast('Wijzigingen opgeslagen!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+renderPage();
+</script>
+</body>
+</html>
